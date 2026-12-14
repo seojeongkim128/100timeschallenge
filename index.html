@@ -1,0 +1,461 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>100 times challenge</title>
+<meta name="claude:search" content="A personal tracker for doing anything one hundred times. Each challenge is a 5 by 20 grid of numbered circles checked strictly in order that turn highlighter yellow when done, and each check keeps a date, time, memo and photo. It looks like a bullet journal habit tracker with clean black lines and rounded boxes on plain ivory paper, with a celebration and a reflection note at 100.">
+<style>
+@font-face{font-family:"Griun Fromsol";src:url(fonts/griun-fromsol.woff2) format("woff2");font-weight:100 900;font-display:swap}
+@font-face{font-family:"Bookk Gothic";src:url(fonts/bookk-gothic-light.woff2) format("woff2");font-weight:100 900;font-display:swap}
+:root{color-scheme:light;
+--bg:#f6f0e1;
+--ink:#1a1a1a;--text:#1a1a1a;--soft:#5a5752;
+--fh:"Griun Fromsol","Bookk Gothic",cursive;--fb:"Bookk Gothic",system-ui,sans-serif;
+--paper:#fffcf4;--line:#1a1a1a;--navy:#2a3a8f;
+--hi:#ffe14d;--hiInk:#2a2300;--grey:#e6e3da;--greyInk:#8a8c94;
+--red:#1a1a1a}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--text);font:16px/1.55 var(--fb);overflow-x:clip}
+h1,h2,h3,.hand{word-break:keep-all;font-family:var(--fh);color:var(--ink);font-weight:700}
+button,input,textarea,select{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+main{max-width:760px;margin:0 auto;padding:20px max(16px,4vw) 120px}
+.hidden{display:none!important}
+
+/* home */
+.share{display:flex;justify-content:flex-end;min-height:0}
+claude-share{--claude-color:#1a1a1a;--claude-background:#fffcf4;--claude-radius:8px;--claude-font-family:"Bookk Gothic",system-ui,sans-serif}
+.title{text-align:center;margin:18px 0 28px}
+.title h1{font-size:clamp(44px,11vw,76px);line-height:.95;margin:0;transform:rotate(-2deg)}
+.title p{margin:10px 0 0;color:var(--soft)}
+.box{background:var(--paper);border:2.5px solid var(--line);border-radius:14px;padding:18px clamp(14px,3vw,24px)}
+.box h2{font-size:30px;margin:0 0 12px;line-height:1.1}
+.list{display:grid;gap:12px}
+.row{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:12px;align-items:center;width:100%;text-align:left;background:transparent;border:2px solid var(--line);border-radius:10px;padding:12px 14px;min-height:56px}
+.row:hover{background:color-mix(in srgb,var(--hi) 22%,transparent)}
+.row .n{font-family:var(--fh);font-size:24px;color:var(--ink);font-weight:700}
+.row .t{font-size:18px;overflow-wrap:anywhere;word-break:keep-all}
+.row .meter{display:block;height:8px;border-radius:4px;background:var(--grey);margin-top:6px;overflow:hidden}
+.row .meter i{display:block;height:100%;background:var(--hi)}
+.row .c{font-family:var(--fh);font-size:22px;color:var(--ink);white-space:nowrap}
+.empty{padding:26px 6px;text-align:center;color:var(--soft)}
+.empty b{display:block;font-family:var(--fh);font-size:26px;color:var(--ink)}
+.donebox{margin-top:26px}
+.fab{position:fixed;right:max(18px,calc(50vw - 360px));bottom:22px;width:68px;height:68px;border-radius:50%;border:3px solid var(--navy);background:var(--navy);color:#fff;font:700 44px/1 var(--fh);display:grid;place-items:center;padding-bottom:6px}
+.fab:active{transform:translate(1px,2px)}
+.status{font-size:14px;color:var(--soft);text-align:center;margin-top:14px;min-height:1.4em}
+
+/* challenge */
+.top{display:flex;align-items:center;gap:10px;margin-bottom:14px}
+.icon{min-width:44px;height:44px;border:2px solid var(--line);border-radius:8px;background:var(--paper);color:var(--ink);font:700 22px/1 var(--fh);padding:0 12px}
+.top .sp{flex:1}
+.head{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 14px;align-items:end;margin-bottom:16px}
+.head h2{font-size:clamp(28px,7vw,40px);margin:0;line-height:1.05;overflow-wrap:anywhere}
+.big{font-family:var(--fh);color:var(--ink);font-size:clamp(34px,8vw,48px);line-height:1;font-weight:700;text-align:right}
+.big small{font-size:.5em;color:var(--soft)}
+.head .sub{grid-column:1/-1;color:var(--soft);font-size:14px}
+.grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));border:2.5px solid var(--line);background:var(--paper);border-radius:4px}
+.cell{border-right:1.5px solid var(--line);border-bottom:1.5px solid var(--line);aspect-ratio:1.15;display:grid;place-items:center;padding:6px;position:relative}
+.cell:nth-child(5n){border-right:0}
+.cell:nth-last-child(-n+5){border-bottom:0}
+.dot{width:min(64px,86%);aspect-ratio:1;border-radius:50%;border:2px solid var(--line);background:var(--grey);color:var(--greyInk);font:700 clamp(20px,5vw,28px)/1 var(--fh);display:grid;place-items:center;padding:0 0 3px}
+.dot.on{background:var(--hi);color:var(--hiInk);border-color:var(--line)}
+.dot.next{border-style:dashed;color:var(--ink)}
+.cell .tag{position:absolute;right:6px;bottom:6px;width:9px;height:9px;border-radius:50%;background:var(--red)}
+.reflect{margin-top:22px}
+.reflect h3{font-size:26px;margin:0 0 6px}
+.reflect p{white-space:pre-wrap;margin:0}
+
+/* dialogs */
+dialog{border:0;background:transparent;color:var(--text);padding:6px;width:min(532px,calc(100vw - 16px));max-height:calc(100dvh - 30px)}
+dialog::backdrop{background:rgba(20,20,20,.45)}
+.dl{padding:20px clamp(16px,4vw,26px);background:var(--paper);border:2.5px solid var(--line);border-radius:14px}
+.dl h3{font-size:30px;margin:0;line-height:1.1}
+.dl .when{color:var(--soft);font-size:15px;margin:4px 0 14px}
+label{display:block;font-size:14px;color:var(--soft);margin:12px 0 4px}
+.field{display:block;border:2px solid var(--line);border-radius:6px;background:var(--bg)}
+.field input,.field textarea,.field select{display:block;width:100%;font-size:16px;padding:10px 12px;border:0;background:transparent;min-height:44px;border-radius:6px}
+.field input:disabled{opacity:.4}
+.chk{display:flex;align-items:center;gap:8px;min-height:44px;margin:4px 0 0;color:var(--text);font-size:15px;cursor:pointer}
+.chk input{width:20px;height:20px;accent-color:var(--line)}
+textarea{min-height:110px;resize:vertical}
+.dt{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+.memo{white-space:pre-wrap;background:var(--bg);border-radius:6px;padding:12px;margin:0 0 12px;border:1.5px dashed var(--line);overflow-wrap:anywhere}
+.memo.none{color:var(--soft)}
+.photo{width:100%;max-height:360px;object-fit:contain;border-radius:6px;border:1.5px solid var(--line);background:var(--bg);display:block;margin-bottom:12px}
+.pick{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.pick img{width:76px;height:76px;object-fit:cover;border-radius:6px;border:1.5px solid var(--line)}
+.filebtn{display:inline-grid;place-items:center;min-height:44px;padding:0 14px;border:2px dashed var(--line);border-radius:6px;color:var(--ink);cursor:pointer}
+.filebtn input{position:absolute;opacity:0;width:1px;height:1px}
+.acts{display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap;margin-top:18px}
+.btn{min-height:44px;padding:0 18px;border:2px solid var(--line);border-radius:8px;background:var(--paper);color:var(--ink);font-weight:700}
+.btn.main{background:var(--hi);color:var(--hiInk)}
+.btn.warn{color:var(--red);border-color:var(--red);margin-right:auto}
+.btn:disabled{opacity:.5;cursor:wait}
+.err{color:var(--red);font-size:14px;margin-top:8px;min-height:1em}
+.party{text-align:center}
+.party .burst{font:700 clamp(64px,18vw,110px)/1 var(--fh);color:var(--ink);background:var(--hi);display:inline-block;padding:4px 22px 12px;border-radius:50%;border:3px solid var(--line);transform:rotate(-4deg);margin:6px 0 10px}
+.party h3{font-size:34px}
+.confetti{position:fixed;inset:0;pointer-events:none;overflow:hidden;z-index:10}
+.confetti i{position:absolute;top:-20px;width:10px;height:14px;border-radius:2px;animation:fall 2.6s ease-in forwards}
+@keyframes fall{to{transform:translateY(110vh) rotate(540deg)}}
+@media (prefers-reduced-motion:reduce){.confetti{display:none}}
+</style>
+</head>
+<body>
+<main>
+  <section id="home">
+    <div class="share"><claude-share></claude-share></div>
+    <header class="title">
+      <h1>100 times<br>challenge</h1>
+      <p>무엇이든 일단 100번 해보기</p>
+    </header>
+    <div class="box">
+      <h2>현재 진행 중…</h2>
+      <div class="list" id="active"></div>
+    </div>
+    <div class="box donebox hidden" id="doneWrap">
+      <h2>100번 완주!</h2>
+      <div class="list" id="finished"></div>
+    </div>
+    <p class="status" id="status">기록을 불러오는 중…</p>
+    <button class="fab" id="add" aria-label="새 도전 만들기" title="새 도전">+</button>
+  </section>
+
+  <section id="detail" class="hidden">
+    <div class="top">
+      <button class="icon" id="back" aria-label="처음으로">←</button>
+      <span class="sp"></span>
+      <button class="icon" id="rename">이름 바꾸기</button>
+      <button class="icon" id="remove" aria-label="도전 삭제">삭제</button>
+    </div>
+    <div class="head">
+      <h2 id="dTitle"></h2>
+      <div class="big" id="dCount"></div>
+      <div class="sub" id="dSub"></div>
+    </div>
+    <div class="grid" id="grid"></div>
+    <div class="box reflect hidden" id="reflectBox">
+      <h3>100번을 마치고</h3>
+      <p id="reflectText"></p>
+      <div class="acts"><button class="btn" id="reflectEdit">소감 수정</button></div>
+    </div>
+  </section>
+</main>
+
+<dialog id="dNew"><form class="dl" id="fNew" method="dialog">
+  <h3 id="newHead">새 도전</h3>
+  <label for="newTitle">무엇을 100번 해볼까요?</label>
+  <span class="field"><input type="text" id="newTitle" maxlength="80" placeholder="예: 하루 20분 유산소 운동하기" required autocomplete="off"></span>
+  <div class="acts"><button type="button" class="btn" data-close>취소</button><button class="btn main" id="newSave">만들기</button></div>
+</form></dialog>
+
+<dialog id="dView"><div class="dl">
+  <h3 id="vHead"></h3>
+  <div class="when" id="vWhen"></div>
+  <img class="photo hidden" id="vPhoto" alt="">
+  <div class="memo" id="vMemo"></div>
+  <div class="acts"><button class="btn warn" id="vDel">체크 취소</button><button class="btn" id="vEdit">수정</button><button class="btn main" data-close>닫기</button></div>
+</div></dialog>
+
+<dialog id="dEdit"><form class="dl" id="fEdit" method="dialog">
+  <h3 id="eHead"></h3>
+  <div class="dt">
+    <div><label for="eDate">날짜 (필수)</label><span class="field"><input type="date" id="eDate" required></span></div>
+    <div><label for="eTime">시간 (선택)</label><span class="field"><input type="time" id="eTime"></span>
+      <label class="chk" for="eNoTime"><input type="checkbox" id="eNoTime">선택하지 않음</label></div>
+  </div>
+  <label for="eMemo">메모</label>
+  <span class="field"><textarea id="eMemo" maxlength="2000" placeholder="오늘은 어땠나요?"></textarea></span>
+  <label>사진</label>
+  <div class="pick">
+    <img id="ePrev" class="hidden" alt="선택한 사진">
+    <label class="filebtn" for="eFile">사진 고르기<input type="file" id="eFile" accept="image/*"></label>
+    <button type="button" class="btn hidden" id="eNoPhoto">사진 빼기</button>
+  </div>
+  <div class="err" id="eErr"></div>
+  <div class="acts"><button type="button" class="btn" data-close>취소</button><button class="btn main" id="eSave">체크하기</button></div>
+</form></dialog>
+
+<dialog id="dAsk"><div class="dl">
+  <h3 id="aHead"></h3>
+  <p id="aText"></p>
+  <div class="acts"><button class="btn" data-close>아니요</button><button class="btn warn" id="aYes" style="margin-right:0">삭제</button></div>
+</div></dialog>
+
+<dialog id="dInfo"><div class="dl">
+  <h3 id="iHead"></h3>
+  <p id="iText"></p>
+  <div class="acts"><button class="btn main" data-close>확인</button></div>
+</div></dialog>
+
+<dialog id="dParty"><form class="dl party" id="fParty" method="dialog">
+  <div class="burst">100</div>
+  <h3 id="pHead">100번 완주!</h3>
+  <p id="pSub"></p>
+  <label for="pText" style="text-align:left">100번을 해보고 난 소감</label>
+  <span class="field" style="text-align:left"><textarea id="pText" maxlength="4000" placeholder="처음과 지금, 무엇이 달라졌나요?"></textarea></span>
+  <div class="acts"><button type="button" class="btn" data-close>나중에</button><button class="btn main" id="pSave">소감 남기기</button></div>
+</form></dialog>
+
+<script>
+{
+const $ = id => document.getElementById(id);
+const LS = 'hundred.v1';
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pad = n => String(n).padStart(2, '0');
+const toLocal = d => `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+const fmtE = e => e.noTime ? fmt(e.at).slice(0, 10) : fmt(e.at);
+const fmt = ms => { const d = new Date(ms); return `${d.getFullYear()}.${pad(d.getMonth()+1)}.${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`; };
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+
+let items = {};          // id -> challenge
+let mode = 'loading';    // loading | db | local
+let db = null, col = null, assets = null;
+let cur = null, curN = 0, pendingPhoto; // pendingPhoto: undefined keep, null remove, {blob,url}
+const count = c => Object.keys(c.entries || {}).length;
+const photoSrc = p => !p ? '' : p.startsWith('data:') ? p : '/_blob/' + encodeURIComponent(p);
+
+function readLocal() { try { return JSON.parse(localStorage.getItem(LS) || '{}') } catch { return {} } }
+function writeLocal() { try { localStorage.setItem(LS, JSON.stringify(items)) } catch { } }
+
+async function save(c) {
+  items[c.id] = c;
+  render();
+  if (mode === 'db') await col.doc(c.id).set(JSON.parse(JSON.stringify(c)));
+  else writeLocal();
+}
+async function drop(id) {
+  delete items[id];
+  render();
+  if (mode === 'db') await col.doc(id).delete();
+  else writeLocal();
+}
+
+function setStatus(t) { $('status').textContent = t; }
+
+function rowHTML(c, i) {
+  const n = count(c);
+  return `<button class="row" data-id="${esc(c.id)}"><span class="n">${i + 1}.</span><span><span class="t">${esc(c.title)}</span><span class="meter"><i style="width:${n}%"></i></span></span><span class="c">${n}/100</span></button>`;
+}
+function render() {
+  const all = Object.values(items).sort((a, b) => a.created - b.created);
+  const act = all.filter(c => count(c) < 100), fin = all.filter(c => count(c) >= 100);
+  $('active').innerHTML = act.length ? act.map(rowHTML).join('') :
+    (mode === 'loading' ? '' : `<div class="empty"><b>아직 진행 중인 도전이 없어요</b>오른쪽 아래 + 를 눌러 첫 도전을 시작해 보세요.</div>`);
+  $('finished').innerHTML = fin.map(rowHTML).join('');
+  $('doneWrap').classList.toggle('hidden', !fin.length);
+  $('add').disabled = mode === 'loading';
+  if (cur) { if (items[cur]) renderDetail(); else go(''); }
+}
+
+function nextN(c) { for (let i = 1; i <= 100; i++) if (!c.entries?.[i]) return i; return 0; }
+function renderDetail() {
+  const c = items[cur], n = count(c), nx = nextN(c);
+  $('dTitle').textContent = c.title;
+  $('dCount').innerHTML = `${n}<small> / 100</small>`;
+  $('dSub').textContent = n ? `${fmt(c.entries[1]?.at ?? Date.now()).slice(0, 10)} 시작 · 마지막 기록 ${fmtE(c.entries[n] || c.entries[1])}` : '1번 동그라미를 눌러 기록을 시작하세요';
+  let h = '';
+  for (let i = 1; i <= 100; i++) {
+    const e = c.entries?.[i];
+    const tag = e ? (e.photo ? '사진' : e.memo ? '메모' : '') : '';
+    h += `<div class="cell"><button class="dot${e ? ' on' : ''}${i === nx ? ' next' : ''}" data-n="${i}" aria-label="${i}회차 ${e ? '완료' : '미완료'}">${i}</button>${tag ? `<span class="tag" title="${tag} 있음"></span>` : ''}</div>`;
+  }
+  $('grid').innerHTML = h;
+  const done = n >= 100;
+  $('reflectBox').classList.toggle('hidden', !done);
+  $('reflectText').textContent = c.reflection || '아직 소감을 남기지 않았어요.';
+  $('reflectEdit').textContent = c.reflection ? '소감 수정' : '소감 남기기';
+}
+
+function go(id) { location.hash = id ? 'c-' + id : ''; if (!id) route(); }
+function route() {
+  const m = location.hash.match(/^#c-([\w-]+)$/);
+  cur = m && items[m[1]] ? m[1] : null;
+  $('home').classList.toggle('hidden', !!cur);
+  $('detail').classList.toggle('hidden', !cur);
+  if (cur) renderDetail();
+  window.scrollTo(0, 0);
+}
+
+/* ---- dialogs ---- */
+document.querySelectorAll('[data-close]').forEach(b => b.addEventListener('click', () => b.closest('dialog').close()));
+document.querySelectorAll('dialog').forEach(d => d.addEventListener('click', e => { if (e.target === d) d.close(); }));
+
+let renaming = false;
+$('add').addEventListener('click', () => { renaming = false; $('newHead').textContent = '새 도전'; $('newSave').textContent = '만들기'; $('newTitle').value = ''; $('dNew').showModal(); });
+$('rename').addEventListener('click', () => { renaming = true; $('newHead').textContent = '이름 바꾸기'; $('newSave').textContent = '저장'; $('newTitle').value = items[cur].title; $('dNew').showModal(); });
+$('fNew').addEventListener('submit', async e => {
+  e.preventDefault();
+  const t = $('newTitle').value.trim(); if (!t) return;
+  $('dNew').close();
+  try {
+    if (renaming) await save({ ...items[cur], title: t });
+    else { const c = { id: uid(), title: t, created: Date.now(), entries: {}, reflection: '' }; await save(c); go(c.id); }
+  } catch (err) { alertErr(err); }
+});
+
+function alertErr(err) { setStatus('저장하지 못했어요: ' + (err?.message || err)); }
+
+$('active').addEventListener('click', openRow); $('finished').addEventListener('click', openRow);
+function openRow(e) { const b = e.target.closest('.row'); if (b) go(b.dataset.id); }
+$('back').addEventListener('click', () => go(''));
+
+$('grid').addEventListener('click', e => {
+  const b = e.target.closest('.dot'); if (!b) return;
+  curN = +b.dataset.n;
+  if (items[cur].entries?.[curN]) return openView();
+  const nx = nextN(items[cur]);
+  if (curN !== nx) return info('이전 회차를 먼저 완료해 주세요', `체크는 1번부터 순서대로 할 수 있어요. 지금은 ${nx}회차 차례예요.`);
+  openEdit(false);
+});
+
+function openView() {
+  const e = items[cur].entries[curN];
+  $('vHead').textContent = `${curN}회차`;
+  $('vWhen').textContent = fmtE(e);
+  const m = $('vMemo'); m.textContent = e.memo || '메모 없음'; m.classList.toggle('none', !e.memo);
+  const p = $('vPhoto'); p.classList.toggle('hidden', !e.photo); if (e.photo) p.src = photoSrc(e.photo); else p.removeAttribute('src');
+  $('dView').showModal();
+}
+$('vEdit').addEventListener('click', () => { $('dView').close(); openEdit(true); });
+function info(h, t) { $('iHead').textContent = h; $('iText').textContent = t; $('dInfo').showModal(); }
+$('vDel').addEventListener('click', () => {
+  const last = count(items[cur]);
+  if (curN !== last) return info('마지막 회차부터 취소해 주세요', `순서가 비지 않도록, 체크 취소는 가장 최근 회차(${last}회차)부터 할 수 있어요.`);
+  ask(`${curN}회차 체크를 취소할까요?`, '이 회차의 날짜, 메모, 사진이 지워져요.', '체크 취소', async () => {
+    const c = structuredClone(items[cur]); delete c.entries[curN]; $('dView').close(); await save(c);
+  });
+});
+
+function setPrev(src) { const i = $('ePrev'); i.classList.toggle('hidden', !src); if (src) i.src = src; else i.removeAttribute('src'); $('eNoPhoto').classList.toggle('hidden', !src); }
+function openEdit(existing) {
+  const e = existing ? items[cur].entries[curN] : null;
+  $('eHead').textContent = existing ? `${curN}회차 수정` : `${curN}회차 완료!`;
+  const lv = toLocal(new Date(e ? e.at : Date.now()));
+  $('eDate').value = lv.slice(0, 10); $('eTime').value = e?.noTime ? '' : lv.slice(11);
+  $('eNoTime').checked = !!e?.noTime; $('eTime').disabled = !!e?.noTime;
+  $('eDate').dataset.orig = $('eDate').value + $('eTime').value;
+  $('eMemo').value = e?.memo || '';
+  $('eFile').value = ''; pendingPhoto = undefined; setPrev(e?.photo ? photoSrc(e.photo) : '');
+  $('eErr').textContent = '';
+  $('eSave').textContent = existing ? '저장' : '체크하기';
+  $('dEdit').showModal();
+}
+$('eFile').addEventListener('change', async () => {
+  const f = $('eFile').files[0]; if (!f) return;
+  try { const blob = await shrink(f, 1600); pendingPhoto = { blob, url: URL.createObjectURL(blob) }; setPrev(pendingPhoto.url); }
+  catch { $('eErr').textContent = '이 사진은 열 수 없어요. 다른 사진을 골라 주세요.'; }
+});
+$('eNoTime').addEventListener('change', () => {
+  const off = $('eNoTime').checked; $('eTime').disabled = off;
+  if (off) $('eTime').value = ''; else if (!$('eTime').value) $('eTime').value = toLocal(new Date()).slice(11);
+});
+$('eNoPhoto').addEventListener('click', () => { pendingPhoto = null; $('eFile').value = ''; setPrev(''); });
+
+function shrink(file, max) {
+  return new Promise((res, rej) => {
+    const img = new Image(); const u = URL.createObjectURL(file);
+    img.onload = () => {
+      const k = Math.min(1, max / Math.max(img.width, img.height));
+      const cv = document.createElement('canvas'); cv.width = Math.round(img.width * k); cv.height = Math.round(img.height * k);
+      cv.getContext('2d').drawImage(img, 0, 0, cv.width, cv.height); URL.revokeObjectURL(u);
+      cv.toBlob(b => b ? res(b) : rej(), 'image/jpeg', .85);
+    };
+    img.onerror = () => { URL.revokeObjectURL(u); rej(); };
+    img.src = u;
+  });
+}
+const toData = blob => new Promise(r => { const fr = new FileReader(); fr.onload = () => r(fr.result); fr.readAsDataURL(blob); });
+
+$('fEdit').addEventListener('submit', async ev => {
+  ev.preventDefault();
+  const c = structuredClone(items[cur]); c.entries ||= {};
+  const old = c.entries[curN];
+  const wasDone = count(c) >= 100;
+  const dv = $('eDate').value, tv = $('eTime').value;
+  if (!dv) { $('eErr').textContent = '날짜를 입력해 주세요.'; return; }
+  const noTime = $('eNoTime').checked || !tv;
+  // stamp at save unless the date or time was edited
+  const at = (!old && !noTime && dv + tv === $('eDate').dataset.orig) ? Date.now() : (new Date(`${dv}T${noTime ? '00:00' : tv}`).getTime() || Date.now());
+  let photo = old?.photo || '';
+  $('eSave').disabled = true; $('eErr').textContent = '';
+  try {
+    if (pendingPhoto === null) photo = '';
+    else if (pendingPhoto) {
+      if (assets) { const r = await assets.upload(pendingPhoto.blob); photo = r.id; }
+      else photo = await toData(await shrink(pendingPhoto.blob, 900));
+    }
+    c.entries[curN] = { at, noTime, memo: $('eMemo').value.trim(), photo };
+    await save(c);
+    $('dEdit').close();
+    if (!wasDone && count(c) >= 100) celebrate();
+  } catch (err) {
+    $('eErr').textContent = '저장하지 못했어요. ' + (err?.message || '잠시 후 다시 시도해 주세요.');
+  } finally { $('eSave').disabled = false; }
+});
+
+let askFn = null;
+function ask(head, text, yes, fn) { $('aHead').textContent = head; $('aText').textContent = text; $('aYes').textContent = yes; askFn = fn; $('dAsk').showModal(); }
+$('aYes').addEventListener('click', async () => { $('dAsk').close(); try { await askFn?.(); } catch (e) { alertErr(e); } });
+$('remove').addEventListener('click', () => {
+  const c = items[cur];
+  ask('이 도전을 삭제할까요?', `"${c.title}"의 기록 ${count(c)}개가 모두 사라지고 되돌릴 수 없어요.`, '삭제', async () => { const id = cur; go(''); await drop(id); });
+});
+
+function celebrate() {
+  const c = items[cur];
+  const times = Object.values(c.entries).map(e => e.at).sort((a, b) => a - b);
+  const days = Math.max(1, Math.round((times[99] - times[0]) / 864e5) + 1);
+  $('pSub').textContent = `"${c.title}" 100번을 ${days}일 동안 해냈어요.`;
+  $('pText').value = c.reflection || '';
+  $('dParty').showModal();
+  const box = document.createElement('div'); box.className = 'confetti';
+  const cols = ['#ffe14d', '#1a1a1a', '#f4c430', '#b9b4a6'];
+  box.innerHTML = Array.from({ length: 70 }, (_, i) => `<i style="left:${Math.random() * 100}%;background:${cols[i % 4]};animation-delay:${Math.random() * .8}s"></i>`).join('');
+  document.body.appendChild(box); setTimeout(() => box.remove(), 3800);
+}
+$('reflectEdit').addEventListener('click', () => {
+  const c = items[cur]; $('pHead').textContent = '100번을 마치고'; $('pSub').textContent = c.title; $('pText').value = c.reflection || ''; $('dParty').showModal();
+});
+$('fParty').addEventListener('submit', async e => {
+  e.preventDefault(); $('dParty').close();
+  try { await save({ ...structuredClone(items[cur]), reflection: $('pText').value.trim() }); } catch (err) { alertErr(err); }
+});
+
+window.addEventListener('hashchange', route);
+
+/* ---- storage: per-person private db, else this browser ---- */
+function useLocal(note) {
+  if (mode !== 'loading') return;
+  mode = 'local'; items = readLocal(); render(); route();
+  setStatus(note);
+}
+const fallback = setTimeout(() => useLocal('지금은 이 브라우저에만 저장돼요.'), 12000);
+
+(async () => {
+  try {
+    const cl = window.claude;
+    if (!cl?.use) { clearTimeout(fallback); return useLocal('지금은 이 브라우저에만 저장돼요.'); }
+    const [d, u, a] = await Promise.all([cl.use('db'), cl.use('user'), cl.use('assets')]);
+    assets = a;
+    const me = d && u ? await u.id() : null;
+    if (!d || !me) { clearTimeout(fallback); return useLocal('로그인하면 기록이 계정에 저장돼요. 지금은 이 브라우저에만 저장돼요.'); }
+    db = d; col = db.collection('data/users/' + me);
+    col.onSnapshot(snap => {
+      const next = {}; snap.docs.forEach(s => { next[s.id] = { ...s.data(), id: s.id }; });
+      if (mode === 'local') return;
+      if (!snap.metadata.fromCache) { clearTimeout(fallback); setStatus('기록은 내 계정에 저장돼요. 나만 볼 수 있어요.'); }
+      const first = mode === 'loading'; mode = 'db'; items = next; render(); if (first) route();
+    }, err => { clearTimeout(fallback); if (mode === 'loading') useLocal('계정 저장소에 연결하지 못해 이 브라우저에 저장해요.'); else setStatus('연결이 끊겼어요. 페이지를 다시 열어 주세요.'); });
+  } catch { clearTimeout(fallback); useLocal('지금은 이 브라우저에만 저장돼요.'); }
+})();
+
+render();
+}
+</script>
+</body>
+</html>

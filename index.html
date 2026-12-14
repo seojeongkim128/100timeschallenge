@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>100 times challenge</title>
-<meta name="claude:search" content="A personal tracker for doing anything one hundred times. Each challenge is a 5 by 20 grid of numbered circles checked strictly in order that turn highlighter yellow when done, and each check keeps a date, time, memo and photo. It looks like a bullet journal habit tracker with clean black lines and rounded boxes on plain ivory paper, with a celebration and a reflection note at 100.">
+<meta name="claude:search" content="A personal tracker for doing anything one hundred times. Each challenge is a 5 by 20 grid of numbered circles checked strictly in order that turn highlighter yellow when done, and each check keeps a date, an optional time and a memo. It looks like a bullet journal habit tracker with clean black lines and rounded boxes on plain ivory paper, with a celebration and a reflection note at 100.">
 <style>
 @font-face{font-family:"Griun Fromsol";src:url(fonts/griun-fromsol.woff2) format("woff2");font-weight:100 900;font-display:swap}
 @font-face{font-family:"Bookk Gothic";src:url(fonts/bookk-gothic-light.woff2) format("woff2");font-weight:100 900;font-display:swap}
@@ -85,11 +85,6 @@ textarea{min-height:110px;resize:vertical}
 .dt{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
 .memo{white-space:pre-wrap;background:var(--bg);border-radius:6px;padding:12px;margin:0 0 12px;border:1.5px dashed var(--line);overflow-wrap:anywhere}
 .memo.none{color:var(--soft)}
-.photo{width:100%;max-height:360px;object-fit:contain;border-radius:6px;border:1.5px solid var(--line);background:var(--bg);display:block;margin-bottom:12px}
-.pick{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
-.pick img{width:76px;height:76px;object-fit:cover;border-radius:6px;border:1.5px solid var(--line)}
-.filebtn{display:inline-grid;place-items:center;min-height:44px;padding:0 14px;border:2px dashed var(--line);border-radius:6px;color:var(--ink);cursor:pointer}
-.filebtn input{position:absolute;opacity:0;width:1px;height:1px}
 .acts{display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap;margin-top:18px}
 .btn{min-height:44px;padding:0 18px;border:2px solid var(--line);border-radius:8px;background:var(--paper);color:var(--ink);font-weight:700}
 .btn.main{background:var(--hi);color:var(--hiInk)}
@@ -156,7 +151,6 @@ textarea{min-height:110px;resize:vertical}
 <dialog id="dView"><div class="dl">
   <h3 id="vHead"></h3>
   <div class="when" id="vWhen"></div>
-  <img class="photo hidden" id="vPhoto" alt="">
   <div class="memo" id="vMemo"></div>
   <div class="acts"><button class="btn warn" id="vDel">체크 취소</button><button class="btn" id="vEdit">수정</button><button class="btn main" data-close>닫기</button></div>
 </div></dialog>
@@ -170,12 +164,6 @@ textarea{min-height:110px;resize:vertical}
   </div>
   <label for="eMemo">메모</label>
   <span class="field"><textarea id="eMemo" maxlength="2000" placeholder="오늘은 어땠나요?"></textarea></span>
-  <label>사진</label>
-  <div class="pick">
-    <img id="ePrev" class="hidden" alt="선택한 사진">
-    <label class="filebtn" for="eFile">사진 고르기<input type="file" id="eFile" accept="image/*"></label>
-    <button type="button" class="btn hidden" id="eNoPhoto">사진 빼기</button>
-  </div>
   <div class="err" id="eErr"></div>
   <div class="acts"><button type="button" class="btn" data-close>취소</button><button class="btn main" id="eSave">체크하기</button></div>
 </form></dialog>
@@ -214,10 +202,9 @@ const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 
 
 let items = {};          // id -> challenge
 let mode = 'loading';    // loading | db | local
-let db = null, col = null, assets = null;
-let cur = null, curN = 0, pendingPhoto; // pendingPhoto: undefined keep, null remove, {blob,url}
+let db = null, col = null;
+let cur = null, curN = 0;
 const count = c => Object.keys(c.entries || {}).length;
-const photoSrc = p => !p ? '' : p.startsWith('data:') ? p : '/_blob/' + encodeURIComponent(p);
 
 function readLocal() { try { return JSON.parse(localStorage.getItem(LS) || '{}') } catch { return {} } }
 function writeLocal() { try { localStorage.setItem(LS, JSON.stringify(items)) } catch { } }
@@ -261,7 +248,7 @@ function renderDetail() {
   let h = '';
   for (let i = 1; i <= 100; i++) {
     const e = c.entries?.[i];
-    const tag = e ? (e.photo ? '사진' : e.memo ? '메모' : '') : '';
+    const tag = e?.memo ? '메모' : '';
     h += `<div class="cell"><button class="dot${e ? ' on' : ''}${i === nx ? ' next' : ''}" data-n="${i}" aria-label="${i}회차 ${e ? '완료' : '미완료'}">${i}</button>${tag ? `<span class="tag" title="${tag} 있음"></span>` : ''}</div>`;
   }
   $('grid').innerHTML = h;
@@ -318,7 +305,6 @@ function openView() {
   $('vHead').textContent = `${curN}회차`;
   $('vWhen').textContent = fmtE(e);
   const m = $('vMemo'); m.textContent = e.memo || '메모 없음'; m.classList.toggle('none', !e.memo);
-  const p = $('vPhoto'); p.classList.toggle('hidden', !e.photo); if (e.photo) p.src = photoSrc(e.photo); else p.removeAttribute('src');
   $('dView').showModal();
 }
 $('vEdit').addEventListener('click', () => { $('dView').close(); openEdit(true); });
@@ -326,12 +312,11 @@ function info(h, t) { $('iHead').textContent = h; $('iText').textContent = t; $(
 $('vDel').addEventListener('click', () => {
   const last = count(items[cur]);
   if (curN !== last) return info('마지막 회차부터 취소해 주세요', `순서가 비지 않도록, 체크 취소는 가장 최근 회차(${last}회차)부터 할 수 있어요.`);
-  ask(`${curN}회차 체크를 취소할까요?`, '이 회차의 날짜, 메모, 사진이 지워져요.', '체크 취소', async () => {
+  ask(`${curN}회차 체크를 취소할까요?`, '이 회차의 날짜와 메모가 지워져요.', '체크 취소', async () => {
     const c = structuredClone(items[cur]); delete c.entries[curN]; $('dView').close(); await save(c);
   });
 });
 
-function setPrev(src) { const i = $('ePrev'); i.classList.toggle('hidden', !src); if (src) i.src = src; else i.removeAttribute('src'); $('eNoPhoto').classList.toggle('hidden', !src); }
 function openEdit(existing) {
   const e = existing ? items[cur].entries[curN] : null;
   $('eHead').textContent = existing ? `${curN}회차 수정` : `${curN}회차 완료!`;
@@ -340,36 +325,15 @@ function openEdit(existing) {
   $('eNoTime').checked = !!e?.noTime; $('eTime').disabled = !!e?.noTime;
   $('eDate').dataset.orig = $('eDate').value + $('eTime').value;
   $('eMemo').value = e?.memo || '';
-  $('eFile').value = ''; pendingPhoto = undefined; setPrev(e?.photo ? photoSrc(e.photo) : '');
   $('eErr').textContent = '';
   $('eSave').textContent = existing ? '저장' : '체크하기';
   $('dEdit').showModal();
 }
-$('eFile').addEventListener('change', async () => {
-  const f = $('eFile').files[0]; if (!f) return;
-  try { const blob = await shrink(f, 1600); pendingPhoto = { blob, url: URL.createObjectURL(blob) }; setPrev(pendingPhoto.url); }
-  catch { $('eErr').textContent = '이 사진은 열 수 없어요. 다른 사진을 골라 주세요.'; }
-});
 $('eNoTime').addEventListener('change', () => {
   const off = $('eNoTime').checked; $('eTime').disabled = off;
   if (off) $('eTime').value = ''; else if (!$('eTime').value) $('eTime').value = toLocal(new Date()).slice(11);
 });
-$('eNoPhoto').addEventListener('click', () => { pendingPhoto = null; $('eFile').value = ''; setPrev(''); });
 
-function shrink(file, max) {
-  return new Promise((res, rej) => {
-    const img = new Image(); const u = URL.createObjectURL(file);
-    img.onload = () => {
-      const k = Math.min(1, max / Math.max(img.width, img.height));
-      const cv = document.createElement('canvas'); cv.width = Math.round(img.width * k); cv.height = Math.round(img.height * k);
-      cv.getContext('2d').drawImage(img, 0, 0, cv.width, cv.height); URL.revokeObjectURL(u);
-      cv.toBlob(b => b ? res(b) : rej(), 'image/jpeg', .85);
-    };
-    img.onerror = () => { URL.revokeObjectURL(u); rej(); };
-    img.src = u;
-  });
-}
-const toData = blob => new Promise(r => { const fr = new FileReader(); fr.onload = () => r(fr.result); fr.readAsDataURL(blob); });
 
 $('fEdit').addEventListener('submit', async ev => {
   ev.preventDefault();
@@ -381,15 +345,9 @@ $('fEdit').addEventListener('submit', async ev => {
   const noTime = $('eNoTime').checked || !tv;
   // stamp at save unless the date or time was edited
   const at = (!old && !noTime && dv + tv === $('eDate').dataset.orig) ? Date.now() : (new Date(`${dv}T${noTime ? '00:00' : tv}`).getTime() || Date.now());
-  let photo = old?.photo || '';
   $('eSave').disabled = true; $('eErr').textContent = '';
   try {
-    if (pendingPhoto === null) photo = '';
-    else if (pendingPhoto) {
-      if (assets) { const r = await assets.upload(pendingPhoto.blob); photo = r.id; }
-      else photo = await toData(await shrink(pendingPhoto.blob, 900));
-    }
-    c.entries[curN] = { at, noTime, memo: $('eMemo').value.trim(), photo };
+    c.entries[curN] = { at, noTime, memo: $('eMemo').value.trim() };
     await save(c);
     $('dEdit').close();
     if (!wasDone && count(c) >= 100) celebrate();
@@ -440,8 +398,7 @@ const fallback = setTimeout(() => useLocal('지금은 이 브라우저에만 저
   try {
     const cl = window.claude;
     if (!cl?.use) { clearTimeout(fallback); return useLocal('지금은 이 브라우저에만 저장돼요.'); }
-    const [d, u, a] = await Promise.all([cl.use('db'), cl.use('user'), cl.use('assets')]);
-    assets = a;
+    const [d, u] = await Promise.all([cl.use('db'), cl.use('user')]);
     const me = d && u ? await u.id() : null;
     if (!d || !me) { clearTimeout(fallback); return useLocal('로그인하면 기록이 계정에 저장돼요. 지금은 이 브라우저에만 저장돼요.'); }
     db = d; col = db.collection('data/users/' + me);
